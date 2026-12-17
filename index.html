@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>남외동 지키기 (Defend Namoe-dong)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d131a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      max-height: 920px;
+      background: #1b2838;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-box {
+      background: rgba(12, 20, 32, 0.8);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 7px 10px;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.35;
+      backdrop-filter: blur(4px);
+    }
+    .hud-title {
+      font-weight: 800;
+      color: #ffd166;
+      font-size: 13px;
+    }
+    .hud-sub {
+      color: #d8e6f5;
+      font-size: 11px;
+    }
+    #btnMute {
+      pointer-events: auto;
+      background: rgba(12, 20, 32, 0.8);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    #controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 12px;
+      padding: 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .move-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .btn {
+      border: none;
+      border-radius: 16px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.06s ease;
+    }
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-move {
+      width: 66px;
+      height: 66px;
+      font-size: 26px;
+      background: linear-gradient(180deg, #3a5a80, #233852);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+    .btn-fire {
+      pointer-events: auto;
+      width: 98px;
+      height: 76px;
+      font-size: 20px;
+      background: linear-gradient(180deg, #ff9f1c, #e65100);
+      border: 2px solid #ffe082;
+      border-radius: 22px;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 15, 24, 0.88);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 30;
+      color: #fff;
+      text-align: center;
+      overflow-y: auto;
+    }
+    .overlay.active {
+      display: flex;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #172436;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .card h1, .card h2 {
+      margin: 0 0 8px;
+      color: #ffd166;
+    }
+    .card p {
+      margin: 0 0 14px;
+      color: #dce7f3;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .btn-primary {
+      padding: 13px 22px;
+      font-size: 16px;
+      background: linear-gradient(180deg, #2ec4b6, #148f83);
+    }
+    .btn-gold {
+      padding: 12px 18px;
+      font-size: 15px;
+      background: linear-gradient(180deg, #ffd166, #d99b00);
+      color: #161616;
+    }
+    .btn-secondary {
+      padding: 11px 16px;
+      font-size: 14px;
+      background: #334863;
+    }
+    .shop-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      text-align: left;
+      margin: 10px 0;
+    }
+    .weapon-item {
+      background: #0f1926;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .weapon-item.equipped {
+      border-color: #4ef2d8;
+      box-shadow: inset 0 0 0 1px #4ef2d8;
+    }
+    .weapon-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+    }
+    .banner {
+      margin-top: 10px;
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #72efdd;
+    }
+    .error-msg {
+      margin-top: 10px;
+      color: #ff6b6b;
+      font-size: 12px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="480" height="820"></canvas>
+
+    <div id="hud">
+      <div class="hud-box">
+        <div class="hud-title" id="hudStage">STAGE 1 / 5 · 30s</div>
+        <div class="hud-sub" id="hudWeapon">무기: 그냥 권총 (DMG 55)</div>
+        <div class="hud-sub" id="hudLives">생명: ❤️❤️❤️</div>
+      </div>
+      <div class="hud-box" style="text-align:right;">
+        <div class="hud-title" id="hudScore">SCORE 0</div>
+        <div class="hud-sub" id="hudCoins">COIN 5</div>
+        <button id="btnMute" type="button">🔊 효과음 ON</button>
+      </div>
+    </div>
+
+    <div id="controls">
+      <div class="move-group">
+        <button id="btnLeft" class="btn btn-move" type="button">◀</button>
+        <button id="btnRight" class="btn btn-move" type="button">▶</button>
+      </div>
+      <button id="btnFire" class="btn btn-fire" type="button">발사</button>
+    </div>
+
+    <!-- 시작 화면 -->
+    <div id="startOverlay" class="overlay active">
+      <div class="card">
+        <h1>🏫 남외동 지키기</h1>
+        <p>
+          남외중학교 상공으로 내려오는 악당과 <strong>보너스 금고(+2,000 코인)</strong>를 막아내세요!<br/>
+          스테이지 체력: 1(50) · 2(250) · 3(450) · 4(700) · 5(1,200)<br/>
+          악당이 방어선을 3회 돌파하면 게임 오버!
+        </p>
+        <div class="row">
+          <button id="btnStart" class="btn btn-primary" type="button">스테이지 시작</button>
+          <button id="btnOpenShopStart" class="btn btn-gold" type="button">무기 뽑기 (500코인)</button>
+        </div>
+        <div id="errorBanner" class="error-msg"></div>
+      </div>
+    </div>
+
+    <!-- 스테이지 종료 화면 -->
+    <div id="stageClearOverlay" class="overlay">
+      <div class="card">
+        <h2 id="clearTitle">STAGE 1 클리어!</h2>
+        <p id="clearDesc">상점에서 무기를 뽑거나 다음 스테이지로 진행하세요.</p>
+        <div class="row">
+          <button id="btnNextStage" class="btn btn-primary" type="button">다음 스테이지</button>
+          <button id="btnOpenShopClear" class="btn btn-gold" type="button">무기 뽑기 (500코인)</button>
+          <button id="btnHomeClear" class="btn btn-secondary" type="button">홈 화면</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 오버 화면 -->
+    <div id="gameOverOverlay" class="overlay">
+      <div class="card">
+        <h2>💥 방어선 돌파! (게임 오버)</h2>
+        <p id="gameOverDesc">다시 도전해 남외동을 지켜주세요.</p>
+        <div class="row">
+          <button id="btnRetry" class="btn btn-primary" type="button">현재 스테이지 재도전</button>
+          <button id="btnOpenShopOver" class="btn btn-gold" type="button">무기 뽑기 (500코인)</button>
+          <button id="btnHomeOver" class="btn btn-secondary" type="button">홈 화면</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상점 / 뽑기 화면 -->
+    <div id="shopOverlay" class="overlay">
+      <div class="card">
+        <h2>🎰 무기 뽑기 (10종 · 500코인)</h2>
+        <p id="shopCoins">보유 코인: 5 · 클릭 시 보유 무기 장착</p>
+        <div class="row" style="margin-top:0;">
+          <button id="btnGacha" class="btn btn-gold" type="button">500코인으로 뽑기</button>
+          <button id="btnCloseShop" class="btn btn-secondary" type="button">닫기</button>
+        </div>
+        <div id="gachaBanner" class="banner"></div>
+        <div id="shopList" class="shop-list"></div>
+      </div>
+    </div>
+
+    <!-- 엔딩 화면 -->
+    <div id="endingOverlay" class="overlay">
+      <div class="card">
+        <h2>🏆 남외동 수호 완료!</h2>
+        <p id="endingStats">최종 점수 및 기록</p>
+        <div class="row">
+          <button id="btnEndless" class="btn btn-gold" type="button">무한 모드 계속하기</button>
+          <button id="btnRestart" class="btn btn-primary" type="button">처음부터 다시</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "namoedong_defense_v10";
+      const STAGE_DURATION = 30;
+      const GACHA_COST = 500;
+      const MAX_LIVES = 3;
+      const STAGE_HP = { 1: 50, 2: 250, 3: 450, 4: 700, 5: 1200 };
+
+      const WEAPONS = [
+        { id: "pistol",   name: "그냥 권총",     grade: "일반",       dmg: 55,   rate: 0.34, chance: 34,  color: "#cbd5e1" },
+        { id: "smg",      name: "기관총",        grade: "레어",       dmg: 70,   rate: 0.16, chance: 24,  color: "#60a5fa" },
+        { id: "shotgun",  name: "산탄총",        grade: "레어",       dmg: 95,   rate: 0.42, chance: 14,  color: "#38bdf8" },
+        { id: "laser",    name: "레이저 소총",   grade: "에픽",       dmg: 140,  rate: 0.18, chance: 9,   color: "#c084fc" },
+        { id: "missile",  name: "미사일",        grade: "레전드",     dmg: 200,  rate: 0.17, chance: 7,   color: "#fb923c" },
+        { id: "plasma",   name: "플라즈마 캐논", grade: "레전드",     dmg: 280,  rate: 0.24, chance: 5,   color: "#f472b6" },
+        { id: "railgun",  name: "레일건",        grade: "신화",       dmg: 420,  rate: 0.32, chance: 3,   color: "#22d3ee" },
+        { id: "nova",     name: "초신성 빔",     grade: "신화",       dmg: 560,  rate: 0.26, chance: 1.5, color: "#facc15" },
+        { id: "diamond",  name: "다이아몬드",    grade: "다이아몬드", dmg: 1000, rate: 0.22, chance: 1,   color: "#67e8f9" },
+        { id: "god",      name: "남외동 수호신", grade: "초월",       dmg: 1800, rate: 0.14, chance: 0.5, color: "#fde047" }
+      ];
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Web Audio 효과음
+      let audioCtx = null;
+      function playTone(freq, duration = 0.08, type = "square", volume = 0.05) {
+        if (state.muted) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // roundRect 폴백
+      function drawRoundRect(x, y, w, h, r) {
+        if (typeof ctx.roundRect === "function") {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          return;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      const ui = {
+        stage: document.getElementById("hudStage"),
+        weapon: document.getElementById("hudWeapon"),
+        lives: document.getElementById("hudLives"),
+        score: document.getElementById("hudScore"),
+        coins: document.getElementById("hudCoins"),
+        btnMute: document.getElementById("btnMute"),
+        startOverlay: document.getElementById("startOverlay"),
+        clearOverlay: document.getElementById("stageClearOverlay"),
+        gameOverOverlay: document.getElementById("gameOverOverlay"),
+        shopOverlay: document.getElementById("shopOverlay"),
+        endingOverlay: document.getElementById("endingOverlay"),
+        clearTitle: document.getElementById("clearTitle"),
+        clearDesc: document.getElementById("clearDesc"),
+        gameOverDesc: document.getElementById("gameOverDesc"),
+        shopCoins: document.getElementById("shopCoins"),
+        shopList: document.getElementById("shopList"),
+        gachaBanner: document.getElementById("gachaBanner"),
+        endingStats: document.getElementById("endingStats"),
+        errorBanner: document.getElementById("errorBanner")
+      };
+
+      const state = {
+        mode: "home", // home | playing | clear | gameover | shop | ending
+        prevMode: "home",
+        stage: 1,
+        timeLeft: STAGE_DURATION,
+        lives: MAX_LIVES,
+        score: 0,
+        coins: 5,
+        bestScore: 0,
+        clearedOnce: false,
+        muted: false,
+        owned: ["pistol"],
+        equipped: "pistol",
+        player: { x: 240, y: 720, w: 46, h: 46, speed: 310, fireCooldown: 0 },
+        bullets: [],
+        enemies: [],
+        particles: [],
+        popups: [],
+        spawnTimer: 0,
+        safeTimer: 6,
+        input: { left: false, right: false, fire: false },
+        lastTime: performance.now(),
+        lastStartClick: 0
+      };
+
+      function loadSave() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (!raw) return;
+          if (typeof raw.coins === "number") state.coins = raw.coins;
+          if (typeof raw.bestScore === "number") state.bestScore = raw.bestScore;
+          if (typeof raw.clearedOnce === "boolean") state.clearedOnce = raw.clearedOnce;
+          const validIds = new Set(WEAPONS.map(w => w.id));
+          if (Array.isArray(raw.owned)) {
+            const filtered = raw.owned.filter(id => validIds.has(id));
+            state.owned = filtered.length ? Array.from(new Set(filtered)) : ["pistol"];
+          }
+          if (validIds.has(raw.equipped) && state.owned.includes(raw.equipped)) {
+            state.equipped = raw.equipped;
+          }
+        } catch (_) {}
+      }
+
+      function saveGame() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            coins: state.coins,
+            bestScore: state.bestScore,
+            clearedOnce: state.clearedOnce,
+            owned: state.owned,
+            equipped: state.equipped
+          }));
+        } catch (_) {}
+      }
+
+      function getEquippedWeapon() {
+        return WEAPONS.find(w => w.id === state.equipped) || WEAPONS[0];
+      }
+
+      function getStageEnemyHp(stage) {
+        if (STAGE_HP[stage]) return STAGE_HP[stage];
+        return 1200 + (stage - 5) * 450;
+      }
+
+      function showOverlay(overlayEl) {
+        [ui.startOverlay, ui.clearOverlay, ui.gameOverOverlay, ui.shopOverlay, ui.endingOverlay].forEach(el => {
+          el.classList.remove("active");
+          el.style.display = "none";
+          el.style.pointerEvents = "none";
+        });
+        if (overlayEl) {
+          overlayEl.style.display = "flex";
+          overlayEl.style.pointerEvents = "auto";
+          overlayEl.classList.add("active");
+        }
+      }
+
+      function updateHUD() {
+        const w = getEquippedWeapon();
+        ui.stage.textContent = `STAGE ${state.stage}${state.stage <= 5 ? " / 5" : " (무한)"} · ${Math.ceil(state.timeLeft)}s`;
+        ui.weapon.textContent = `무기: ${w.name} (DMG ${w.dmg})`;
+        ui.lives.textContent = `생명: ${"❤️".repeat(Math.max(0, state.lives))}${"🖤".repeat(Math.max(0, MAX_LIVES - state.lives))}`;
+        ui.score.textContent = `SCORE ${state.score.toLocaleString()}`;
+        ui.coins.textContent = `COIN ${state.coins.toLocaleString()}`;
+        ui.btnMute.textContent = state.muted ? "🔇 효과음 OFF" : "🔊 효과음 ON";
+      }
+
+      function startStage(stageNum) {
+        const now = performance.now();
+        if (now - state.lastStartClick < 180) return;
+        state.lastStartClick = now;
+
+        state.stage = stageNum;
+        state.timeLeft = STAGE_DURATION;
+        state.lives = MAX_LIVES;
+        state.bullets = [];
+        state.enemies = [];
+        state.particles = [];
+        state.popups = [];
+        state.spawnTimer = 0.2;
+        state.safeTimer = 5.5;
+        state.player.x = canvas.width / 2;
+        state.player.fireCooldown = 0;
+        state.mode = "playing";
+        ui.errorBanner.textContent = "";
+        showOverlay(null);
+        updateHUD();
+      }
+
+      function renderShop() {
+        ui.shopCoins.textContent = `보유 코인: ${state.coins.toLocaleString()} · 클릭 시 보유 무기 장착`;
+        ui.shopList.innerHTML = "";
+        WEAPONS.forEach(w => {
+          const owned = state.owned.includes(w.id);
+          const equipped = state.equipped === w.id;
+          const div = document.createElement("div");
+          div.className = `weapon-item ${equipped ? "equipped" : ""}`;
+          div.innerHTML = `
+            <div class="weapon-top" style="color:${w.color}">
+              <span>${w.name}</span>
+              <span>${w.chance}%</span>
+            </div>
+            <div style="color:#cbd5e1;margin-top:3px;">${w.grade} · DMG ${w.dmg}</div>
+            <div style="color:${owned ? "#4ef2d8" : "#94a3b8"};margin-top:2px;">
+              ${equipped ? "장착 중" : owned ? "보유 중 (클릭 장착)" : "미보유"}
+            </div>
+          `;
+          div.addEventListener("click", () => {
+            if (!owned) return;
+            state.equipped = w.id;
+            saveGame();
+            updateHUD();
+            renderShop();
+            playTone(520, 0.06, "triangle", 0.04);
+          });
+          ui.shopList.appendChild(div);
+        });
+      }
+
+      function drawGacha() {
+        if (state.coins < GACHA_COST) {
+          ui.gachaBanner.style.color = "#ff6b6b";
+          ui.gachaBanner.textContent = `코인이 부족합니다! (${GACHA_COST.toLocaleString()}코인 필요)`;
+          playTone(180, 0.12, "sawtooth", 0.05);
+          return;
+        }
+        state.coins -= GACHA_COST;
+        const roll = Math.random() * 100;
+        let acc = 0;
+        let picked = WEAPONS[0];
+        for (const w of WEAPONS) {
+          acc += w.chance;
+          if (roll <= acc) {
+            picked = w;
+            break;
+          }
+        }
+        const isNew = !state.owned.includes(picked.id);
+        if (isNew) state.owned.push(picked.id);
+        state.equipped = picked.id;
+        saveGame();
+        updateHUD();
+        renderShop();
+        playTone(isNew ? 880 : 660, 0.16, "triangle", 0.06);
+        ui.gachaBanner.style.color = picked.color;
+        ui.gachaBanner.textContent = `${picked.name} (${picked.grade}, DMG ${picked.dmg}) ${isNew ? "신규 획득 & 장착!" : "중복 획득 & 장착!"}`;
+      }
+
+      function spawnEnemy(isSafe = false) {
+        const hp = isSafe ? 160 : getStageEnemyHp(state.stage);
+        const radius = isSafe ? 26 : (state.stage === 5 ? 34 : 24);
+        state.enemies.push({
+          isSafe,
+          stage: state.stage,
+          x: 42 + Math.random() * (canvas.width - 84),
+          y: -36,
+          r: radius,
+          hp,
+          maxHp: hp,
+          speed: isSafe ? 66 : (48 + Math.min(state.stage, 6) * 7 + Math.random() * 16),
+          hitFlash: 0
+        });
+      }
+
+      function fireBullet() {
+        const w = getEquippedWeapon();
+        const p = state.player;
+        if (w.id === "shotgun") {
+          [-0.18, 0, 0.18].forEach(ang => {
+            state.bullets.push({
+              x: p.x, y: p.y - 24,
+              vx: Math.sin(ang) * 620, vy: -Math.cos(ang) * 620,
+              dmg: Math.round(w.dmg * 0.55), color: w.color, r: 5
+            });
+          });
+        } else {
+          state.bullets.push({
+            x: p.x, y: p.y - 24,
+            vx: 0, vy: -680,
+            dmg: w.dmg, color: w.color,
+            r: w.id === "diamond" || w.id === "god" ? 9 : 6
+          });
+        }
+        playTone(440 + Math.min(w.dmg, 600) * 0.3, 0.05, "square", 0.025);
+      }
+
+      function addPopup(x, y, text, color) {
+        state.popups.push({ x, y, text, color, life: 0.9 });
+      }
+
+      function addBurst(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 60 + Math.random() * 140;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.45 + Math.random() * 0.25,
+            color
+          });
+        }
+      }
+
+      function update(dt) {
+        if (state.mode !== "playing") return;
+
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          updateHUD();
+          playTone(720, 0.22, "triangle", 0.06);
+          if (state.stage === 5) {
+            state.clearedOnce = true;
+            state.bestScore = Math.max(state.bestScore, state.score);
+            saveGame();
+            state.mode = "ending";
+            ui.endingStats.textContent = `최종 점수: ${state.score.toLocaleString()}점 · 최고 기록: ${state.bestScore.toLocaleString()}점 · 보유 코인: ${state.coins.toLocaleString()}`;
+            showOverlay(ui.endingOverlay);
+          } else {
+            state.mode = "clear";
+            ui.clearTitle.textContent = `STAGE ${state.stage} 클리어!`;
+            ui.clearDesc.textContent = `현재 점수 ${state.score.toLocaleString()}점 · 보유 코인 ${state.coins.toLocaleString()}`;
+            showOverlay(ui.clearOverlay);
+          }
+          return;
+        }
+
+        const p = state.player;
+        const dir = (state.input.right ? 1 : 0) - (state.input.left ? 1 : 0);
+        p.x = Math.max(32, Math.min(canvas.width - 32, p.x + dir * p.speed * dt));
+
+        p.fireCooldown -= dt;
+        if (state.input.fire && p.fireCooldown <= 0) {
+          const w = getEquippedWeapon();
+          fireBullet();
+          p.fireCooldown = w.rate;
+        }
+
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnEnemy(false);
+          state.spawnTimer = Math.max(0.45, 1.05 - state.stage * 0.08);
+        }
+
+        state.safeTimer -= dt;
+        if (state.safeTimer <= 0) {
+          spawnEnemy(true);
+          state.safeTimer = 8.5 + Math.random() * 4;
+        }
+
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const b = state.bullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -30 || b.x < -30 || b.x > canvas.width + 30) {
+            state.bullets.splice(i, 1);
+          }
+        }
+
+        for (let i = state.enemies.length - 1; i >= 0; i--) {
+          const e = state.enemies[i];
+          e.y += e.speed * dt;
+          e.hitFlash = Math.max(0, e.hitFlash - dt);
+
+          for (let j = state.bullets.length - 1; j >= 0; j--) {
+            const b = state.bullets[j];
+            const dx = e.x - b.x;
+            const dy = e.y - b.y;
+            if (dx * dx + dy * dy <= (e.r + b.r) * (e.r + b.r)) {
+              e.hp -= b.dmg;
+              e.hitFlash = 0.09;
+              state.bullets.splice(j, 1);
+              if (e.hp <= 0) {
+                if (e.isSafe) {
+                  state.coins += 2000;
+                  state.score += 2000;
+                  addBurst(e.x, e.y, "#ffd166", 18);
+                  addPopup(e.x, e.y, "+2,000 COIN!", "#ffd166");
+                  playTone(920, 0.14, "triangle", 0.05);
+                } else {
+                  state.coins += 1000;
+                  state.score += 1000;
+                  addBurst(e.x, e.y, "#ff6b6b", 12);
+                  addPopup(e.x, e.y, "+1,000", "#72efdd");
+                  playTone(260, 0.08, "sawtooth", 0.035);
+                }
+                state.bestScore = Math.max(state.bestScore, state.score);
+                saveGame();
+                state.enemies.splice(i, 1);
+                break;
+              }
+            }
+          }
+
+          if (state.enemies[i] && state.enemies[i].y > canvas.height - 95) {
+            const missed = state.enemies[i];
+            state.enemies.splice(i, 1);
+            if (!missed.isSafe) {
+              state.lives -= 1;
+              addPopup(missed.x, canvas.height - 120, "방어선 돌파! -1❤️", "#ff6b6b");
+              playTone(150, 0.18, "sawtooth", 0.06);
+              if (state.lives <= 0) {
+                state.mode = "gameover";
+                ui.gameOverDesc.textContent = `STAGE ${state.stage}에서 방어선이 3회 돌파되었습니다. (점수 ${state.score.toLocaleString()}점 / 코인 ${state.coins.toLocaleString()})`;
+                showOverlay(ui.gameOverOverlay);
+                updateHUD();
+                return;
+              }
+            }
+          }
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.y -= 36 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function drawBackground() {
+        const sky = ctx.createLinearGradient(0, 0, 0, 390);
+        sky.addColorStop(0, "#4ea8de");
+        sky.addColorStop(1, "#caf0f8");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, canvas.width, 390);
+
+        // 남외중학교 본관 건물
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(42, 185, canvas.width - 84, 155);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(185, 145, 110, 195);
+        ctx.fillStyle = "#1e3a5f";
+        ctx.fillRect(195, 156, 90, 26);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("남외중학교", 240, 174);
+
+        // 교실 창문
+        ctx.fillStyle = "#334155";
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 10; c++) {
+            const x = 58 + c * 36;
+            if (x > 175 && x < 295) continue;
+            ctx.fillRect(x, 208 + r * 42, 22, 22);
+          }
+        }
+
+        // 운동장 & 트랙
+        const field = ctx.createLinearGradient(0, 340, 0, canvas.height);
+        field.addColorStop(0, "#84a98c");
+        field.addColorStop(0.28, "#c9ada7");
+        field.addColorStop(1, "#6c757d");
+        ctx.fillStyle = field;
+        ctx.fillRect(0, 340, canvas.width, canvas.height - 340);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(24, 375, canvas.width - 48, 390);
+      }
+
+      function drawEnemy(e) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        if (e.isSafe) {
+          ctx.fillStyle = e.hitFlash > 0 ? "#fff" : "#f59e0b";
+          ctx.fillRect(-26, -24, 52, 48);
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(-26, -24, 52, 48);
+          ctx.fillStyle = "#111";
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("금고", 0, 4);
+        } else if (e.stage === 1) {
+          ctx.fillStyle = e.hitFlash > 0 ? "#fff" : "#dc2626";
+          ctx.fillRect(-18, -22, 36, 44);
+          ctx.fillStyle = "#111";
+          ctx.fillRect(-18, -10, 36, 6);
+          ctx.fillRect(-18, 8, 36, 6);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("TNT", 0, 3);
+        } else if (e.stage >= 5) {
+          ctx.fillStyle = e.hitFlash > 0 ? "#fff" : "#e2e8f0";
+          drawRoundRect(-34, -22, 68, 44, 10);
+          ctx.fill();
+          ctx.fillStyle = "#0ea5e9";
+          ctx.fillRect(-24, -4, 14, 7);
+          ctx.fillRect(10, -4, 14, 7);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("IONIQ 5", 0, 16);
+        } else {
+          const colors = { 2: "#10b981", 3: "#8b5cf6", 4: "#ef4444" };
+          ctx.fillStyle = e.hitFlash > 0 ? "#fff" : (colors[e.stage] || "#ef4444");
+          ctx.beginPath();
+          ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(-10, -6, 6, 6);
+          ctx.fillRect(4, -6, 6, 6);
+        }
+
+        // 체력바
+        const ratio = Math.max(0, e.hp / e.maxHp);
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(-28, -e.r - 14, 56, 7);
+        ctx.fillStyle = e.isSafe ? "#ffd166" : "#ef4444";
+        ctx.fillRect(-28, -e.r - 14, 56 * ratio, 7);
+        ctx.restore();
+      }
+
+      function draw() {
+        drawBackground();
+        state.enemies.forEach(drawEnemy);
+
+        state.bullets.forEach(b => {
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 플레이어
+        const p = state.player;
+        const w = getEquippedWeapon();
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = "#1d4ed8";
+        drawRoundRect(-22, -16, 44, 38, 10);
+        ctx.fill();
+        ctx.fillStyle = w.color;
+        ctx.fillRect(-6, -34, 12, 20);
+        ctx.restore();
+
+        state.particles.forEach(pt => {
+          ctx.globalAlpha = Math.max(0, pt.life * 1.6);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.font = "bold 15px sans-serif";
+        ctx.textAlign = "center";
+        state.popups.forEach(pop => {
+          ctx.globalAlpha = Math.max(0, pop.life);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
+        state.lastTime = now;
+        try {
+          update(dt);
+          draw();
+        } catch (err) {
+          ui.errorBanner.textContent = `오류: ${err.message}`;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      function bindHold(btn, key) {
+        const down = e => { e.preventDefault(); state.input[key] = true; };
+        const up = () => { state.input[key] = false; };
+        btn.addEventListener("pointerdown", down);
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointerleave", up);
+        btn.addEventListener("pointercancel", up);
+      }
+
+      function init() {
+        loadSave();
+        updateHUD();
+        renderShop();
+
+        document.getElementById("btnStart").addEventListener("click", () => startStage(1));
+        document.getElementById("btnNextStage").addEventListener("click", () => startStage(state.stage + 1));
+        document.getElementById("btnRetry").addEventListener("click", () => startStage(state.stage));
+        document.getElementById("btnRestart").addEventListener("click", () => {
+          state.score = 0;
+          startStage(1);
+        });
+        document.getElementById("btnEndless").addEventListener("click", () => startStage(6));
+        document.getElementById("btnHomeClear").addEventListener("click", () => {
+          state.mode = "home";
+          showOverlay(ui.startOverlay);
+        });
+        document.getElementById("btnHomeOver").addEventListener("click", () => {
+          state.mode = "home";
+          showOverlay(ui.startOverlay);
+        });
+
+        ui.btnMute.addEventListener("click", () => {
+          state.muted = !state.muted;
+          updateHUD();
+        });
+
+        const openShop = (fromMode) => {
+          state.prevMode = fromMode;
+          state.mode = "shop";
+          ui.gachaBanner.textContent = "";
+          renderShop();
+          showOverlay(ui.shopOverlay);
+        };
+        document.getElementById("btnOpenShopStart").addEventListener("click", () => openShop("home"));
+        document.getElementById("btnOpenShopClear").addEventListener("click", () => openShop("clear"));
+        document.getElementById("btnOpenShopOver").addEventListener("click", () => openShop("gameover"));
+        document.getElementById("btnCloseShop").addEventListener("click", () => {
+          state.mode = state.prevMode;
+          if (state.prevMode === "clear") showOverlay(ui.clearOverlay);
+          else if (state.prevMode === "gameover") showOverlay(ui.gameOverOverlay);
+          else showOverlay(ui.startOverlay);
+        });
+        document.getElementById("btnGacha").addEventListener("click", drawGacha);
+
+        bindHold(document.getElementById("btnLeft"), "left");
+        bindHold(document.getElementById("btnRight"), "right");
+        bindHold(document.getElementById("btnFire"), "fire");
+
+        window.addEventListener("keydown", e => {
+          if (e.key === "ArrowLeft" || e.key === "a") state.input.left = true;
+          if (e.key === "ArrowRight" || e.key === "d") state.input.right = true;
+          if (e.key === " " || e.key === "ArrowUp") {
+            e.preventDefault();
+            state.input.fire = true;
+          }
+        });
+        window.addEventListener("keyup", e => {
+          if (e.key === "ArrowLeft" || e.key === "a") state.input.left = false;
+          if (e.key === "ArrowRight" || e.key === "d") state.input.right = false;
+          if (e.key === " " || e.key === "ArrowUp") state.input.fire = false;
+        });
+
+        window.addEventListener("error", e => {
+          ui.errorBanner.textContent = `스크립트 오류: ${e.message}`;
+        });
+
+        showOverlay(ui.startOverlay);
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
